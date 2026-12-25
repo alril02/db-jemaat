@@ -60,7 +60,7 @@ export const getTodayEvents = async () => {
   const rows = await queryMany(
     `
       SELECT * FROM event_ibadah
-      WHERE deleted_at IS NULL AND tanggal = date('now')
+      WHERE deleted_at IS NULL AND tanggal = date('now', 'localtime')
       ORDER BY COALESCE(jam_mulai, '') ASC, id DESC;
     `,
   )

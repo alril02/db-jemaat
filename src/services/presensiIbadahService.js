@@ -65,11 +65,30 @@ export const markHadir = async (eventId, jemaatId, userId) => {
   }
 
   const existing = await queryOne(
-    'SELECT id FROM presensi_ibadah WHERE event_ibadah_id = ? AND jemaat_id = ? AND deleted_at IS NULL LIMIT 1;',
+    'SELECT id, deleted_at FROM presensi_ibadah WHERE event_ibadah_id = ? AND jemaat_id = ? LIMIT 1;',
     [eventId, jemaatId],
   )
-  if (existing) {
+  if (existing && !existing.deleted_at) {
     return { created: false, alreadyExists: true }
+  }
+
+  // Presensi yang pernah dibatalkan diaktifkan kembali, karena pasangan
+  // (event, jemaat) unik sehingga tidak bisa di-insert ulang
+  if (existing) {
+    await db.run(
+      `
+        UPDATE presensi_ibadah
+        SET deleted_at = NULL,
+            status_presensi = 'hadir',
+            waktu_presensi = CURRENT_TIMESTAMP,
+            recorded_by_user_id = ?,
+            updated_at = CURRENT_TIMESTAMP,
+            sync_status = 'pending_update'
+        WHERE id = ?;
+      `,
+      [currentUser?.id, existing.id],
+    )
+    return { created: true, id: existing.id }
   }
 
   const result = await db.run(

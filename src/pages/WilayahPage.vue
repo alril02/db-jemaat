@@ -258,7 +258,11 @@ const saveWilayah = async () => {
     }
     dialogOpen.value = false
   } catch (error) {
-    $q.notify({ type: 'negative', message: `Gagal menyimpan wilayah: ${error.message || error}` })
+    const detail = String(error.message || error)
+    const message = detail.includes('UNIQUE constraint failed: wilayah.kode')
+      ? 'Kode wilayah sudah dipakai (termasuk oleh wilayah yang sudah dihapus). Gunakan kode lain.'
+      : `Gagal menyimpan wilayah: ${detail}`
+    $q.notify({ type: 'negative', message })
   } finally {
     saving.value = false
   }

@@ -205,6 +205,7 @@
 </template>
 
 <script setup>
+import { toLocalDate } from 'src/utils/datetime'
 import { computed, ref } from 'vue'
 import { useSessionStore } from 'stores/session'
 import { useQuasar } from 'quasar'
@@ -278,7 +279,7 @@ const backupDb = async () => {
     
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.setAttribute('download', `db_jemaat_backup_${new Date().toISOString().slice(0, 10)}.json`)
+    link.setAttribute('download', `db_jemaat_backup_${toLocalDate()}.json`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

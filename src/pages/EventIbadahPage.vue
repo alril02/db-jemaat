@@ -232,7 +232,7 @@
                     <q-item-section>
                       <q-item-label class="text-weight-medium text-grey-9">{{ p.jemaatName }}</q-item-label>
                       <q-item-label caption class="text-grey-6">
-                        Wilayah: {{ p.wilayahName }} | Waktu: {{ formatTime(p.waktuPresensi) }}
+                        Wilayah: {{ p.wilayahName }} | Waktu: {{ formatDbTime(p.waktuPresensi) }}
                       </q-item-label>
                     </q-item-section>
                     <q-item-section side>
@@ -364,6 +364,7 @@
 </template>
 
 <script setup>
+import { formatDbTime, toLocalDate } from 'src/utils/datetime'
 import { computed, onMounted, ref } from 'vue'
 import { useEventStore } from 'stores/event'
 import { usePresensiStore } from 'stores/presensi'
@@ -389,7 +390,7 @@ const eventForm = ref(null)
 const form = ref({
   namaEvent: '',
   jenisEvent: 'Ibadah Raya',
-  tanggal: new Date().toISOString().slice(0, 10),
+  tanggal: toLocalDate(),
   jamMulai: '08:00',
   jamSelesai: '',
   lokasi: '',
@@ -445,7 +446,7 @@ const openAddDialog = () => {
   form.value = {
     namaEvent: '',
     jenisEvent: 'Ibadah Raya',
-    tanggal: new Date().toISOString().slice(0, 10),
+    tanggal: toLocalDate(),
     jamMulai: new Date().toTimeString().slice(0, 5),
     jamSelesai: '',
     lokasi: '',
@@ -582,15 +583,6 @@ const getEventIcon = (jenis) => {
   return 'event'
 }
 
-const formatTime = (timeStr) => {
-  if (!timeStr) return '-'
-  try {
-    const d = new Date(timeStr)
-    return d.toTimeString().slice(0, 5)
-  } catch {
-    return timeStr
-  }
-}
 
 onMounted(() => {
   eventStore.loadEvents()

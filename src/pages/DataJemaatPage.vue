@@ -404,6 +404,7 @@
 </template>
 
 <script setup>
+import { toLocalDate } from 'src/utils/datetime'
 import { computed, onMounted, ref } from 'vue'
 import FormTambahJemaat from 'components/FormTambahJemaat.vue'
 import DetailJemaatDialog from 'components/DetailJemaatDialog.vue'
@@ -691,7 +692,7 @@ const exportCSV = () => {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.setAttribute('download', `db_jemaat_ekspor_${new Date().toISOString().slice(0, 10)}.csv`)
+  link.setAttribute('download', `db_jemaat_ekspor_${toLocalDate()}.csv`)
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

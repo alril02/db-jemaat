@@ -187,7 +187,7 @@
                     {{ p.jemaatName }}
                   </q-item-label>
                   <q-item-label caption class="text-grey-6">
-                    Wilayah: {{ p.wilayahName }} | Waktu Check-in: {{ formatTime(p.waktuPresensi) }}
+                    Wilayah: {{ p.wilayahName }} | Waktu Check-in: {{ formatDbTime(p.waktuPresensi) }}
                   </q-item-label>
                 </q-item-section>
 
@@ -224,6 +224,7 @@
 </template>
 
 <script setup>
+import { formatDbTime } from 'src/utils/datetime'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventStore } from 'stores/event'
@@ -356,15 +357,6 @@ const confirmFinish = () => {
   })
 }
 
-const formatTime = (timeStr) => {
-  if (!timeStr) return '-'
-  try {
-    const d = new Date(timeStr)
-    return d.toTimeString().slice(0, 5)
-  } catch {
-    return timeStr
-  }
-}
 
 onMounted(async () => {
   loading.value = true

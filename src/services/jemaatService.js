@@ -1,3 +1,4 @@
+import { formatDbDateTime } from 'src/utils/datetime'
 import { ensureDatabaseReady, getDatabase } from 'src/services/sqliteService'
 
 const DEFAULT_PHOTO = 'https://cdn.quasar.dev/img/avatar1.jpg'
@@ -26,7 +27,7 @@ const mapJemaatRow = (row) => ({
   emergencyContact: row.kontak_darurat,
   photo: row.foto || DEFAULT_PHOTO,
   attendanceRate: row.attendance_rate ?? 0,
-  attendanceNote: row.attendance_note ?? 'Belum ada data presensi',
+  attendanceNote: formatDbDateTime(row.attendance_note),
 })
 
 const queryOne = async (sql, params = []) => {
@@ -138,7 +139,7 @@ const buildSelectClause = () => `
   FROM jemaat j
   JOIN keluarga k ON k.id = j.keluarga_id
   JOIN wilayah w ON w.id = j.wilayah_id
-  LEFT JOIN presensi_ibadah p ON p.jemaat_id = j.id
+  LEFT JOIN presensi_ibadah p ON p.jemaat_id = j.id AND p.deleted_at IS NULL
 `
 
 export const getAllJemaat = async () => {
@@ -332,7 +333,7 @@ export const getDashboardStats = async () => {
 
   // 6. Jemaat Baru Bulan Ini
   const newThisMonthRes = await db.query(
-    "SELECT COUNT(1) AS count FROM jemaat WHERE deleted_at IS NULL AND strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now');"
+    "SELECT COUNT(1) AS count FROM jemaat WHERE deleted_at IS NULL AND strftime('%Y-%m', created_at, 'localtime') = strftime('%Y-%m', 'now', 'localtime');"
   )
   const newThisMonth = newThisMonthRes?.values?.[0]?.count ?? 0
 
