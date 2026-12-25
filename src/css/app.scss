@@ -113,3 +113,98 @@
     padding: 16px;
   }
 }
+
+// ---------- Mode gelap ----------
+// Kelas warna Quasar memakai !important, sehingga override di sini juga harus.
+body.body--dark {
+  color-scheme: dark;
+
+  .app-shell {
+    background: var(--q-dark-page);
+  }
+
+  .app-header,
+  .app-drawer,
+  .stat-card,
+  .content-card,
+  .jemaat-mobile-card {
+    background-color: var(--q-dark);
+    color: #e4e7eb;
+  }
+
+  .app-logo,
+  .app-side-card,
+  .member-card {
+    background: #2a2a2a;
+  }
+
+  .page-header {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .border-top {
+    border-top-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .bg-white {
+    background: var(--q-dark) !important;
+  }
+
+  .bg-grey-1,
+  .bg-blue-grey-1 {
+    background: var(--q-dark-page) !important;
+  }
+
+  .q-card .bg-grey-1,
+  .bg-grey-2,
+  .bg-grey-3 {
+    background: #2a2a2a !important;
+  }
+
+  .bg-blue-1 {
+    background: rgba(33, 150, 243, 0.18) !important;
+  }
+
+  .bg-red-1 {
+    background: rgba(244, 67, 54, 0.18) !important;
+  }
+
+  .bg-orange-1 {
+    background: rgba(255, 152, 0, 0.18) !important;
+  }
+
+  .text-grey-9 {
+    color: #e4e7eb !important;
+  }
+
+  .text-grey-8 {
+    color: #cbd2d9 !important;
+  }
+
+  .text-grey-7,
+  .text-grey-6 {
+    color: #9aa5b1 !important;
+  }
+
+  .text-blue-9 {
+    color: #90caf9 !important;
+  }
+
+  .text-orange-9 {
+    color: #ffcc80 !important;
+  }
+
+  // Chip berlatar abu terang tetap memakai teks gelap
+  .q-chip.bg-grey-4.text-grey-9 {
+    color: #212121 !important;
+  }
+
+  // Tombol "dark" agar tetap terlihat di latar gelap
+  .q-btn.text-dark {
+    color: #e4e7eb !important;
+  }
+
+  .q-btn.bg-dark {
+    background: #52606d !important;
+  }
+}

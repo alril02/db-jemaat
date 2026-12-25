@@ -34,6 +34,7 @@
           </template>
         </q-input>
 
+        <ThemeSwitcher class="q-ml-sm" />
         <q-btn flat round icon="help_outline" aria-label="Bantuan" class="q-ml-sm" />
         <q-btn flat round icon="notifications" aria-label="Notifikasi" />
 
@@ -121,6 +122,7 @@
 </template>
 
 <script setup>
+import ThemeSwitcher from 'components/ThemeSwitcher.vue'
 import { ref } from 'vue'
 
 const leftDrawerOpen = ref(false)
