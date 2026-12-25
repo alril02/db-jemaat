@@ -17,6 +17,9 @@ export default boot(({ store }) => {
     defineCustomElements(window)
     if (!document.querySelector('jeep-sqlite')) {
       const jeep = document.createElement('jeep-sqlite')
+      // Simpan database ke IndexedDB setiap kali ada perubahan.
+      // Harus di-set sebelum elemen dipasang ke DOM.
+      jeep.autoSave = true
       document.body.appendChild(jeep)
     }
   }

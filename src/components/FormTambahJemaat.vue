@@ -274,7 +274,7 @@ watch(() => props.member, (newVal) => {
   }
 }, { immediate: true })
 
-const resetForm = () => {
+function resetForm() {
   form.value = {
     fullName: '',
     gender: null,

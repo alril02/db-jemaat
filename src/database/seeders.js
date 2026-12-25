@@ -84,8 +84,8 @@ const seedDemoWilayah = async (db) => {
     const didInsert = await insertIfMissing(
       db,
       'wilayah',
-      'kode',
-      item.kode,
+      'uuid',
+      item.uuid,
       ['uuid', 'nama', 'kode', 'penanggung_jawab', 'catatan'],
       [item.uuid, item.nama, item.kode, item.penanggung_jawab, item.catatan],
     )

@@ -60,11 +60,14 @@ export const importDatabaseBackup = async (backup) => {
   await db.execute('PRAGMA foreign_keys = OFF;')
 
   try {
+    // Satu transaksi: jika gagal di tengah, data lama tetap utuh
+    await db.beginTransaction()
+
     // 2. Clear all tables in safe order
     for (const table of DELETE_ORDER) {
-      await db.run(`DELETE FROM ${table};`)
+      await db.run(`DELETE FROM ${table};`, [], false)
       // Reset sqlite autoincrement sequence
-      await db.run(`DELETE FROM sqlite_sequence WHERE name = ?;`, [table])
+      await db.run(`DELETE FROM sqlite_sequence WHERE name = ?;`, [table], false)
     }
 
     // 3. Re-insert data table by table
@@ -81,9 +84,14 @@ export const importDatabaseBackup = async (backup) => {
 
       for (const row of rows) {
         const values = columns.map(col => row[col])
-        await db.run(insertSql, values)
+        await db.run(insertSql, values, false)
       }
     }
+
+    await db.commitTransaction()
+  } catch (error) {
+    await db.rollbackTransaction()
+    throw error
   } finally {
     // Re-enable foreign keys
     await db.execute('PRAGMA foreign_keys = ON;')
