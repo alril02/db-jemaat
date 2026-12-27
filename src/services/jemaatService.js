@@ -22,6 +22,7 @@ const mapJemaatRow = (row) => ({
   membership: row.status_keanggotaan,
   birthDateRaw: row.tanggal_lahir,
   baptismDate: row.tanggal_baptis,
+  weddingDate: row.tanggal_nikah || '',
   address: row.alamat,
   notes: row.catatan,
   emergencyContact: row.kontak_darurat,
@@ -135,6 +136,7 @@ const buildSelectClause = () => `
     j.status_jemaat,
     j.status_keanggotaan,
     j.tanggal_baptis,
+    j.tanggal_nikah,
     j.alamat,
     j.catatan,
     j.kontak_darurat,
@@ -212,8 +214,8 @@ export const createJemaat = async (payload) => {
       INSERT INTO jemaat (
         uuid, keluarga_id, wilayah_id, nama_lengkap, jenis_kelamin, tempat_lahir,
         tanggal_lahir, no_hp, email, alamat, status_jemaat, status_keanggotaan,
-        tanggal_baptis, kontak_darurat, foto, catatan, sync_status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending');
+        tanggal_baptis, kontak_darurat, foto, catatan, tanggal_nikah, sync_status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending');
     `,
     [
       uuid,
@@ -232,6 +234,7 @@ export const createJemaat = async (payload) => {
       payload.emergencyContact || '',
       payload.photo || '',
       payload.notes || '',
+      payload.weddingDate || '',
     ],
   )
 
@@ -272,6 +275,7 @@ export const updateJemaat = async (id, payload) => {
         kontak_darurat = ?,
         foto = ?,
         catatan = ?,
+        tanggal_nikah = ?,
         updated_at = CURRENT_TIMESTAMP,
         sync_status = 'pending_update'
       WHERE id = ? AND deleted_at IS NULL;
@@ -292,6 +296,7 @@ export const updateJemaat = async (id, payload) => {
       payload.emergencyContact ?? current.emergencyContact,
       payload.photo ?? current.photo,
       payload.notes ?? current.notes,
+      payload.weddingDate ?? current.weddingDate,
       id,
     ],
   )

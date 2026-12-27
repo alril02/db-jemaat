@@ -165,6 +165,24 @@
                   </template>
                 </q-input>
               </div>
+              <div class="col-12 col-md-4">
+                <q-input
+                  v-model="form.weddingDate"
+                  label="Tanggal Pernikahan (opsional)"
+                  outlined
+                  mask="####-##-##"
+                  placeholder="YYYY-MM-DD"
+                  :rules="[optDateRule]"
+                >
+                  <template #append>
+                    <q-icon name="event" class="cursor-pointer">
+                      <q-popup-proxy cover transition-show="scale" transition-hide="scale">
+                        <q-date v-model="form.weddingDate" mask="YYYY-MM-DD" />
+                      </q-popup-proxy>
+                    </q-icon>
+                  </template>
+                </q-input>
+              </div>
               <div class="col-12">
                 <q-input
                   v-model="form.address"
@@ -255,6 +273,7 @@ const form = ref({
   status: null,
   membership: 'Anggota',
   baptismDate: '',
+  weddingDate: '',
   address: '',
   notes: '',
   emergencyContact: '',
@@ -334,6 +353,7 @@ const fillForm = (member) => {
     status: member.status || null,
     membership: member.membership || 'Anggota',
     baptismDate: member.baptismDate || '',
+    weddingDate: member.weddingDate || '',
     address: member.address || '',
     notes: member.notes || '',
     emergencyContact: member.emergencyContact || '',
@@ -354,6 +374,7 @@ function resetForm() {
     status: null,
     membership: 'Anggota',
     baptismDate: '',
+    weddingDate: '',
     address: '',
     notes: '',
     emergencyContact: '',
@@ -418,6 +439,7 @@ const onSubmit = async () => {
       status: form.value.status,
       membership: form.value.membership,
       baptismDate: form.value.baptismDate,
+      weddingDate: form.value.weddingDate,
       address: form.value.address,
       notes: form.value.notes,
       emergencyContact: form.value.emergencyContact,

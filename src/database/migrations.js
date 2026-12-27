@@ -160,6 +160,14 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    version: '004_add_jemaat_tanggal_nikah',
+    run: async (db) => {
+      if (!(await hasColumn(db, 'jemaat', 'tanggal_nikah'))) {
+        await db.execute('ALTER TABLE jemaat ADD COLUMN tanggal_nikah TEXT;')
+      }
+    },
+  },
 ]
 
 export const runMigrations = async (db) => {

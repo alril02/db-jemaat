@@ -133,6 +133,33 @@
             </q-item>
           </q-list>
         </q-card>
+
+        <q-card flat bordered class="content-card shadow-1 q-mt-md" style="border-radius: 12px;">
+          <q-card-section class="q-pa-md">
+            <div class="text-subtitle1 text-weight-bold text-grey-9">Pengingat</div>
+            <div class="text-caption text-grey-6">Ulang tahun dan pernikahan 30 hari ke depan</div>
+          </q-card-section>
+          <q-separator />
+          <q-card-section v-if="reminders.length === 0" class="text-center q-py-lg text-grey-6">
+            Tidak ada ulang tahun atau pernikahan dalam 30 hari ke depan.
+          </q-card-section>
+          <q-scroll-area v-else :style="{ height: `${Math.min(reminders.length, 4) * 76}px` }">
+            <q-list separator>
+              <q-item v-for="reminder in reminders" :key="reminder.key" class="q-py-md">
+                <q-item-section avatar>
+                  <q-avatar :color="reminder.color" text-color="white" :icon="reminder.icon" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label class="text-weight-bold text-grey-8">{{ reminder.title }}</q-item-label>
+                  <q-item-label caption class="text-grey-6">{{ reminder.detail }}</q-item-label>
+                </q-item-section>
+                <q-item-section side class="text-caption text-weight-bold text-primary">
+                  {{ reminder.when }}
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-scroll-area>
+        </q-card>
       </div>
     </div>
 
@@ -185,6 +212,7 @@ import { useJemaatStore } from 'stores/jemaat'
 import { useSessionStore } from 'stores/session'
 import { useEventStore } from 'stores/event'
 import { formatDbDateTime, toLocalDate } from 'src/utils/datetime'
+import { getReminders } from 'src/utils/reminders'
 import { getAttendanceByEvent, getRecentActivities } from 'src/services/summaryService'
 
 const jemaatStore = useJemaatStore()
@@ -310,6 +338,26 @@ const schedules = computed(() => {
     }
   })
 })
+
+const reminderStyles = {
+  birthday: { label: 'Ulang tahun', icon: 'cake', color: 'pink' },
+  wedding: { label: 'Pernikahan', icon: 'favorite', color: 'deep-purple' }
+}
+
+const reminders = computed(() =>
+  getReminders(jemaatStore.listJemaat).map((r) => {
+    const style = reminderStyles[r.type]
+    const date = r.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+    return {
+      key: r.key,
+      icon: style.icon,
+      color: style.color,
+      title: r.names.join(' & '),
+      detail: `${style.label} ke-${r.years}, ${date}`,
+      when: r.daysLeft === 0 ? 'Hari ini' : r.daysLeft === 1 ? 'Besok' : `${r.daysLeft} hari lagi`
+    }
+  })
+)
 
 const fetchStats = async () => {
   loading.value = true

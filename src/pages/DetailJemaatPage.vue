@@ -78,6 +78,12 @@
               </q-item>
               <q-item>
                 <q-item-section>
+                  <q-item-label caption class="text-grey-6">Tanggal Pernikahan</q-item-label>
+                  <q-item-label class="text-weight-medium text-grey-9">{{ member.weddingDate || '-' }}</q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item>
+                <q-item-section>
                   <q-item-label caption class="text-grey-6">Alamat</q-item-label>
                   <q-item-label class="text-weight-medium text-grey-9">{{ member.address || '-' }}</q-item-label>
                 </q-item-section>
