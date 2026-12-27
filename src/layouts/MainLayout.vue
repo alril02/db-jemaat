@@ -21,18 +21,7 @@
 
         <q-space />
 
-        <q-input
-          v-model="search"
-          dense
-          outlined
-          rounded
-          placeholder="Cari jemaat, keluarga, atau wilayah"
-          class="app-search"
-        >
-          <template #prepend>
-            <q-icon name="search" />
-          </template>
-        </q-input>
+        <GlobalSearch />
 
         <ThemeSwitcher class="q-ml-sm" />
         <q-btn flat round icon="help_outline" aria-label="Bantuan" class="q-ml-sm" />
@@ -125,6 +114,7 @@
 
 <script setup>
 import ThemeSwitcher from 'components/ThemeSwitcher.vue'
+import GlobalSearch from 'components/GlobalSearch.vue'
 import MemberAvatar from 'components/MemberAvatar.vue'
 import { useSessionStore } from 'stores/session'
 import { ref, watch } from 'vue'
@@ -133,7 +123,6 @@ import { getRecentActivities, getWeeklyAttendance } from 'src/services/summarySe
 import { formatDbDateTime } from 'src/utils/datetime'
 
 const leftDrawerOpen = ref(false)
-const search = ref('')
 
 const route = useRoute()
 const router = useRouter()
@@ -191,8 +180,7 @@ const navItems = [
     label: 'Keuangan',
     caption: 'Persembahan & kas',
     icon: 'account_balance_wallet',
-    to: '/',
-    disabled: true
+    to: '/keuangan'
   },
   {
     label: 'Pengaturan',

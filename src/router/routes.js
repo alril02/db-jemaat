@@ -9,6 +9,7 @@ const routes = [
       { path: 'data-jemaat/:id/edit', component: () => import('pages/FormJemaatPage.vue') },
       { path: 'data-jemaat/:id', component: () => import('pages/DetailJemaatPage.vue') },
       { path: 'profile', component: () => import('pages/ProfilePage.vue') },
+      { path: 'keuangan', component: () => import('pages/KeuanganPage.vue') },
       { path: 'wilayah', component: () => import('pages/WilayahPage.vue') },
       { path: 'keluarga', component: () => import('pages/KeluargaPage.vue') },
       { path: 'settings', component: () => import('pages/SettingsPage.vue') },

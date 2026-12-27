@@ -8,11 +8,16 @@ const TABLES = [
   'keluarga',
   'jemaat',
   'event_ibadah',
-  'presensi_ibadah'
+  'presensi_ibadah',
+  'keuangan'
 ]
+
+// Tabel yang belum ada di backup lama; data yang ada dibiarkan bila tidak tersedia
+const OPTIONAL_TABLES = ['keuangan']
 
 // Reverse order of tables for safe deletion (dependent child tables first)
 const DELETE_ORDER = [
+  'keuangan',
   'presensi_ibadah',
   'event_ibadah',
   'jemaat',
@@ -48,6 +53,7 @@ export const importDatabaseBackup = async (backup) => {
   }
 
   for (const table of TABLES) {
+    if (OPTIONAL_TABLES.includes(table) && backup.data[table] === undefined) continue
     if (!Array.isArray(backup.data[table])) {
       throw new Error(`Data tabel ${table} tidak ditemukan atau rusak.`)
     }
@@ -65,6 +71,7 @@ export const importDatabaseBackup = async (backup) => {
 
     // 2. Clear all tables in safe order
     for (const table of DELETE_ORDER) {
+      if (OPTIONAL_TABLES.includes(table) && !backup.data[table]) continue
       await db.run(`DELETE FROM ${table};`, [], false)
       // Reset sqlite autoincrement sequence
       await db.run(`DELETE FROM sqlite_sequence WHERE name = ?;`, [table], false)
@@ -72,7 +79,7 @@ export const importDatabaseBackup = async (backup) => {
 
     // 3. Re-insert data table by table
     for (const table of TABLES) {
-      const rows = backup.data[table]
+      const rows = backup.data[table] ?? []
       if (rows.length === 0) continue
 
       // Extract columns from the first row

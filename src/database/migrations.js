@@ -168,6 +168,28 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    version: '005_create_keuangan',
+    run: async (db) => {
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS keuangan (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          uuid TEXT NOT NULL UNIQUE,
+          tanggal TEXT NOT NULL,
+          jenis TEXT NOT NULL CHECK (jenis IN ('masuk', 'keluar')),
+          kategori TEXT NOT NULL,
+          jumlah INTEGER NOT NULL CHECK (jumlah > 0),
+          keterangan TEXT,
+          created_by_user_id INTEGER,
+          created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+          updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+          deleted_at TEXT,
+          sync_status TEXT NOT NULL DEFAULT 'pending',
+          last_synced_at TEXT
+        );
+      `)
+    },
+  },
 ]
 
 export const runMigrations = async (db) => {

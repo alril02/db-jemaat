@@ -217,7 +217,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useKeluargaStore } from 'stores/keluarga'
 import { useWilayahStore } from 'stores/wilayah'
 import { useSessionStore } from 'stores/session'
@@ -228,7 +229,10 @@ const wilayahStore = useWilayahStore()
 const sessionStore = useSessionStore()
 const $q = useQuasar()
 
-const search = ref('')
+const route = useRoute()
+const search = ref(route.query.q || '')
+// Diisi dari pencarian di header.
+watch(() => route.query.q, (q) => (search.value = q || ''))
 const selectedWilayah = ref(null)
 const dialogOpen = ref(false)
 const editingKeluarga = ref(null)
