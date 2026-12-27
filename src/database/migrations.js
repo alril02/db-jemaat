@@ -152,6 +152,14 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    version: '003_add_user_foto',
+    run: async (db) => {
+      if (!(await hasColumn(db, 'users', 'foto'))) {
+        await db.execute('ALTER TABLE users ADD COLUMN foto TEXT;')
+      }
+    },
+  },
 ]
 
 export const runMigrations = async (db) => {

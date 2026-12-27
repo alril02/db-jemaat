@@ -16,7 +16,7 @@
           icon="person_add"
           label="Tambah Jemaat"
           style="border-radius: 8px;"
-          @click="formDialog = true"
+          to="/data-jemaat/tambah"
         />
         <q-btn
           outline
@@ -95,7 +95,7 @@
         <q-card flat bordered class="content-card shadow-1" style="border-radius: 12px;">
           <q-card-section class="q-pa-md">
             <div class="text-subtitle1 text-weight-bold text-grey-9">Jadwal Pelayanan</div>
-            <div class="text-caption text-grey-6">Sesi ibadah terdekat</div>
+            <div class="text-caption text-grey-6">Sesi ibadah dan persentase kehadiran jemaat aktif</div>
           </q-card-section>
           <q-separator />
           <q-card-section v-if="schedules.length === 0" class="text-center q-py-lg text-grey-6">
@@ -103,6 +103,26 @@
           </q-card-section>
           <q-list v-else padding separator>
             <q-item v-for="schedule in schedules" :key="schedule.id" class="q-py-md">
+              <q-item-section avatar>
+                <q-circular-progress
+                  :value="schedule.attendance?.rate ?? 0"
+                  :thickness="0.18"
+                  size="52px"
+                  color="primary"
+                  track-color="grey-3"
+                  show-value
+                  :aria-label="`Kehadiran ${schedule.title}`"
+                >
+                  <span class="text-caption text-weight-bold text-grey-9">
+                    {{ schedule.attendance ? `${schedule.attendance.rate}%` : '-' }}
+                  </span>
+                  <q-tooltip>
+                    {{ schedule.attendance
+                      ? `${schedule.attendance.present} dari ${schedule.attendance.members} jemaat aktif hadir`
+                      : 'Presensi belum dimulai' }}
+                  </q-tooltip>
+                </q-circular-progress>
+              </q-item-section>
               <q-item-section>
                 <q-item-label class="text-weight-bold text-grey-8">{{ schedule.title }}</q-item-label>
                 <q-item-label caption class="text-grey-6">{{ schedule.detail }}</q-item-label>
@@ -153,7 +173,6 @@
       </q-card-section>
     </q-card>
 
-    <FormTambahJemaat v-model="formDialog" @saved="handleSaved" />
     <KartuJemaatDialog />
   </q-page>
 </template>
@@ -161,15 +180,13 @@
 <script setup>
 import MemberAvatar from 'components/MemberAvatar.vue'
 import { computed, onMounted, ref } from 'vue'
-import FormTambahJemaat from 'components/FormTambahJemaat.vue'
 import KartuJemaatDialog from 'components/KartuJemaatDialog.vue'
 import { useJemaatStore } from 'stores/jemaat'
 import { useSessionStore } from 'stores/session'
 import { useEventStore } from 'stores/event'
 import { formatDbDateTime, toLocalDate } from 'src/utils/datetime'
-import { getRecentActivities } from 'src/services/summaryService'
+import { getAttendanceByEvent, getRecentActivities } from 'src/services/summaryService'
 
-const formDialog = ref(false)
 const jemaatStore = useJemaatStore()
 const sessionStore = useSessionStore()
 const eventStore = useEventStore()
@@ -267,22 +284,31 @@ const formatEventDate = (tanggal) =>
     month: 'short'
   })
 
-// Sesi mulai hari ini ke depan yang belum selesai atau dibatalkan.
+const attendanceByEvent = ref({})
+
+const sortKey = (e) => `${e.tanggal} ${e.jamMulai || ''}`
+
+// Sesi mendatang lebih dulu, sisa tempat diisi sesi selesai terbaru.
 const schedules = computed(() => {
   const today = toLocalDate()
-  return eventStore.listEvents
-    .filter((e) => e.tanggal >= today && !['finished', 'cancelled'].includes(e.status))
-    .sort((a, b) => `${a.tanggal} ${a.jamMulai || ''}`.localeCompare(`${b.tanggal} ${b.jamMulai || ''}`))
-    .slice(0, 5)
-    .map((e) => {
-      const jam = [e.jamMulai, e.jamSelesai].filter(Boolean).join(' - ')
-      return {
-        id: e.id,
-        title: e.namaEvent,
-        detail: [jam && `Pukul ${jam}`, e.lokasi].filter(Boolean).join(', '),
-        time: formatEventDate(e.tanggal)
-      }
-    })
+  const upcoming = eventStore.listEvents
+    .filter((e) => e.tanggal >= today && ['draft', 'active'].includes(e.status))
+    .sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
+  const finished = eventStore.listEvents
+    .filter((e) => e.status === 'finished')
+    .sort((a, b) => sortKey(b).localeCompare(sortKey(a)))
+
+  return [...upcoming, ...finished].slice(0, 5).map((e) => {
+    const jam = [e.jamMulai, e.jamSelesai].filter(Boolean).join(' - ')
+    return {
+      id: e.id,
+      title: e.namaEvent,
+      detail: [e.status === 'finished' && 'Selesai', jam && `Pukul ${jam}`, e.lokasi].filter(Boolean).join(', '),
+      time: formatEventDate(e.tanggal),
+      // Sesi draft belum punya presensi.
+      attendance: e.status === 'draft' ? null : attendanceByEvent.value[e.id]
+    }
+  })
 })
 
 const fetchStats = async () => {
@@ -296,12 +322,6 @@ const fetchStats = async () => {
   }
 }
 
-const handleSaved = async () => {
-  await jemaatStore.loadJemaat()
-  await fetchStats()
-  recentActivities.value = await getRecentActivities()
-}
-
 onMounted(async () => {
   if (!sessionStore.loaded) {
     await sessionStore.bootstrapCurrentUser()
@@ -309,6 +329,7 @@ onMounted(async () => {
 
   await jemaatStore.loadJemaat()
   await eventStore.loadEvents()
+  attendanceByEvent.value = await getAttendanceByEvent()
   recentActivities.value = await getRecentActivities()
   await fetchStats()
 })

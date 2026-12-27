@@ -115,14 +115,11 @@
       </q-card-section>
 
     </q-card>
-
-    <FormTambahJemaat v-model="formDialog" :member="editingMember" @saved="loadMember" />
   </q-page>
 </template>
 
 <script setup>
 import MemberAvatar from 'components/MemberAvatar.vue'
-import FormTambahJemaat from 'components/FormTambahJemaat.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useJemaatStore } from 'src/stores/jemaat'
@@ -138,8 +135,6 @@ const router = useRouter()
 
 const member = ref(null)
 const loading = ref(true)
-const formDialog = ref(false)
-const editingMember = ref(null)
 
 const loadMember = async () => {
   try {
@@ -167,9 +162,7 @@ const statusColor = (status) => {
 }
 
 const onEdit = () => {
-  // Salinan baru agar form selalu diisi ulang dari data tersimpan.
-  editingMember.value = { ...member.value }
-  formDialog.value = true
+  router.push(`/data-jemaat/${member.value.id}/edit`)
 }
 
 const confirmDelete = () => {

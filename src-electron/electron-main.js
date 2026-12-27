@@ -29,6 +29,11 @@ async function createWindow () {
     }
   })
 
+  // Skala tampilan desktop: font, icon, tombol, card, dan jarak diperkecil 10%
+  mainWindow.webContents.on('did-finish-load', () => {
+    mainWindow.webContents.setZoomFactor(0.9)
+  })
+
   if (process.env.DEV) {
     await mainWindow.loadURL(process.env.APP_URL)
   } else {

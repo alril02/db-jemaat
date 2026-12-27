@@ -5,7 +5,10 @@ const routes = [
     children: [
       { path: '', component: () => import('pages/IndexPage.vue') },
       { path: 'data-jemaat', component: () => import('pages/DataJemaatPage.vue') },
+      { path: 'data-jemaat/tambah', component: () => import('pages/FormJemaatPage.vue') },
+      { path: 'data-jemaat/:id/edit', component: () => import('pages/FormJemaatPage.vue') },
       { path: 'data-jemaat/:id', component: () => import('pages/DetailJemaatPage.vue') },
+      { path: 'profile', component: () => import('pages/ProfilePage.vue') },
       { path: 'wilayah', component: () => import('pages/WilayahPage.vue') },
       { path: 'keluarga', component: () => import('pages/KeluargaPage.vue') },
       { path: 'settings', component: () => import('pages/SettingsPage.vue') },

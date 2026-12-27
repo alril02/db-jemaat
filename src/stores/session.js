@@ -1,5 +1,11 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
-import { loadCurrentUser, verifyPin, updateCredentials } from 'src/services/sessionService'
+import {
+  loadCurrentUser,
+  verifyPin,
+  updateCredentials,
+  updateProfile,
+  updateSecurity,
+} from 'src/services/sessionService'
 
 export const useSessionStore = defineStore('session', {
   state: () => ({
@@ -65,6 +71,16 @@ export const useSessionStore = defineStore('session', {
       } finally {
         this.loading = false
       }
+    },
+    async saveProfile(profile) {
+      await updateProfile(this.currentUser.id, profile)
+      // Muat ulang tanpa mengunci aplikasi
+      this.currentUser = await loadCurrentUser()
+    },
+    async updateSecurity({ currentPin, pin, password }) {
+      if (!(await verifyPin(this.currentUser.id, currentPin))) return false
+      await updateSecurity(this.currentUser.id, { pin, password })
+      return true
     },
     lock() {
       if (this.currentUser && !this.currentUser.mustChangeCredential) {

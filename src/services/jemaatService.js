@@ -47,20 +47,6 @@ const run = async (sql, params = []) => {
   return db.run(sql, params)
 }
 
-const ensureLookupRow = async (table, matchColumn, matchValue, insertColumns, insertValues) => {
-  const existing = await queryOne(
-    `SELECT id FROM ${table} WHERE ${matchColumn} = ? AND deleted_at IS NULL LIMIT 1;`,
-    [matchValue],
-  )
-  if (existing?.id) {
-    return existing.id
-  }
-
-  const placeholders = insertColumns.map(() => '?').join(', ')
-  const result = await run(`INSERT INTO ${table} (${insertColumns.join(', ')}) VALUES (${placeholders});`, insertValues)
-  return result?.changes?.lastId ?? null
-}
-
 const ensureWilayah = async (payload = {}) => {
   if (payload.wilayah_id) {
     return payload.wilayah_id
@@ -107,16 +93,20 @@ const ensureKeluarga = async (payload = {}, wilayahId) => {
     return payload.keluarga_id
   }
 
-  const familyName = payload.family || payload.namaKeluarga || 'Keluarga Baru'
-  const familyCode = familyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  const familyName = String(payload.family || payload.namaKeluarga || 'Keluarga Baru').trim()
 
-  return ensureLookupRow(
-    'keluarga',
-    'nama_keluarga',
-    familyName,
-    ['uuid', 'wilayah_id', 'nama_keluarga', 'kepala_keluarga', 'alamat', 'no_hp_keluarga', 'catatan'],
+  const existing = await queryOne(
+    'SELECT id FROM keluarga WHERE LOWER(TRIM(nama_keluarga)) = LOWER(?) AND deleted_at IS NULL ORDER BY id LIMIT 1;',
+    [familyName],
+  )
+  if (existing?.id) {
+    return existing.id
+  }
+
+  const result = await run(
+    'INSERT INTO keluarga (uuid, wilayah_id, nama_keluarga, kepala_keluarga, alamat, no_hp_keluarga, catatan) VALUES (?, ?, ?, ?, ?, ?, ?);',
     [
-      payload.keluarga_uuid || `keluarga-${familyCode}`,
+      payload.keluarga_uuid || `keluarga-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       wilayahId,
       familyName,
       payload.kepala_keluarga || payload.fullName || payload.name || null,
@@ -125,6 +115,7 @@ const ensureKeluarga = async (payload = {}, wilayahId) => {
       payload.notes || null,
     ],
   )
+  return result?.changes?.lastId ?? null
 }
 
 const buildSelectClause = () => `
@@ -258,7 +249,9 @@ export const updateJemaat = async (id, payload) => {
   const areaChanged = Boolean(payload.area) && payload.area !== current.area
   const wilayahId =
     payload.wilayah_id || (!areaChanged && current.wilayahId) || (await ensureWilayah(payload))
-  const keluargaId = payload.keluarga_id || current.keluargaId || (await ensureKeluarga(payload, wilayahId))
+  const familyChanged = Boolean(payload.family?.trim()) && payload.family.trim() !== current.family
+  const keluargaId =
+    payload.keluarga_id || (!familyChanged && current.keluargaId) || (await ensureKeluarga(payload, wilayahId))
 
   await db.run(
     `

@@ -18,6 +18,9 @@ export const loadCurrentUser = async () => {
         u.uuid,
         u.nama_lengkap,
         u.username,
+        u.email,
+        u.no_hp,
+        u.foto,
         u.status,
         u.password_hash,
         u.pin_hash,
@@ -41,6 +44,9 @@ export const loadCurrentUser = async () => {
     uuid: row.uuid,
     fullName: row.nama_lengkap,
     username: row.username,
+    email: row.email || '',
+    phone: row.no_hp || '',
+    photo: row.foto || '',
     status: row.status,
     roleName: row.nama_role,
     roleCode: row.kode_role,
@@ -80,4 +86,39 @@ export const updateCredentials = async (userId, newPassword, newPin) => {
     [passwordHash, pinHash, userId]
   )
   return true
+}
+
+export const updateProfile = async (userId, { fullName, email, phone, photo }) => {
+  await ensureDatabaseReady()
+  const db = await getDatabase()
+  await db.run(
+    `
+      UPDATE users
+      SET nama_lengkap = ?,
+          email = ?,
+          no_hp = ?,
+          foto = ?,
+          updated_at = CURRENT_TIMESTAMP,
+          sync_status = 'pending_update'
+      WHERE id = ?;
+    `,
+    [fullName.trim(), email || '', phone || '', photo || '', userId],
+  )
+}
+
+// Hanya kolom yang diisi yang diganti.
+export const updateSecurity = async (userId, { pin, password }) => {
+  await ensureDatabaseReady()
+  const db = await getDatabase()
+  await db.run(
+    `
+      UPDATE users
+      SET pin_hash = COALESCE(?, pin_hash),
+          password_hash = COALESCE(?, password_hash),
+          updated_at = CURRENT_TIMESTAMP,
+          sync_status = 'pending_update'
+      WHERE id = ?;
+    `,
+    [pin ? await sha256(pin) : null, password ? await sha256(password) : null, userId],
+  )
 }

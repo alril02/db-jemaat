@@ -1,18 +1,17 @@
 <template>
-  <q-dialog v-model="dialogModel" persistent maximized>
-    <div class="row justify-center q-pa-md">
-      <q-card class="col-12 col-lg-10 col-xl-8 rounded-borders">
-        <q-card-section class="row items-center justify-between">
-          <div>
-            <div class="text-h6 text-weight-bold">{{ member ? 'Edit Data Jemaat' : 'Tambah Data Jemaat' }}</div>
-            <div class="text-caption text-grey-6">
-              {{ member ? 'Perbarui data jemaat yang dipilih' : 'Lengkapi data dasar sebelum menyimpan' }}
-            </div>
-          </div>
-          <q-btn flat round icon="close" @click="dialogModel = false" />
-        </q-card-section>
-        <q-separator />
+  <q-page class="q-pa-md">
+    <div class="row items-center no-wrap q-mb-md">
+      <q-btn flat round icon="arrow_back" aria-label="Kembali" @click="goBack" />
+      <div class="q-ml-sm">
+        <div class="text-h5 text-weight-bold text-grey-9">{{ isEdit ? 'Edit Data Jemaat' : 'Tambah Data Jemaat' }}</div>
+        <div class="text-caption text-grey-6">
+          {{ isEdit ? 'Perbarui data jemaat yang dipilih' : 'Lengkapi data dasar sebelum menyimpan' }}
+        </div>
+      </div>
+    </div>
 
+    <div class="row justify-center">
+      <q-card flat bordered class="col-12 col-xl-9" style="border-radius: 12px;">
         <q-card-section>
           <q-form ref="formRef" class="q-gutter-md q-pa-md" @submit.prevent="onSubmit">
             <div class="row q-col-gutter-md">
@@ -112,7 +111,20 @@
                 />
               </div>
               <div class="col-12 col-md-6">
-                <q-input v-model="form.family" label="Nama Keluarga" outlined />
+                <q-select
+                  :model-value="form.family"
+                  :options="familyOptions"
+                  label="Nama Keluarga"
+                  outlined
+                  use-input
+                  fill-input
+                  hide-selected
+                  hide-dropdown-icon
+                  input-debounce="0"
+                  @filter="filterFamilies"
+                  @input-value="val => (form.family = val)"
+                  @update:model-value="onFamilySelected"
+                />
               </div>
               <div class="col-12 col-md-4">
                 <q-select
@@ -186,45 +198,46 @@
             <q-btn
               color="primary"
               unelevated
-              :label="member ? 'Simpan Perubahan' : 'Simpan Data'"
+              :label="isEdit ? 'Simpan Perubahan' : 'Simpan Data'"
               :loading="submitting"
+              :disable="loading"
               @click="onSubmit"
             />
           </div>
         </q-card-actions>
       </q-card>
     </div>
-  </q-dialog>
+  </q-page>
 </template>
 
 <script setup>
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useSessionStore } from 'src/stores/session'
 import { useJemaatStore } from 'src/stores/jemaat'
 import { useWilayahStore } from 'src/stores/wilayah'
 import { useQuasar } from 'quasar'
 import MemberAvatar from 'components/MemberAvatar.vue'
 import { resizePhoto } from 'src/utils/photo'
+import { getAllKeluarga } from 'src/services/keluargaService'
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false
-  },
-  member: {
-    type: Object,
-    default: null
-  }
-})
-
-const emit = defineEmits(['update:modelValue', 'saved'])
 const jemaatStore = useJemaatStore()
 const wilayahStore = useWilayahStore()
 const $q = useQuasar()
 
-const dialogModel = computed({
-  get: () => props.modelValue,
-  set: (value) => emit('update:modelValue', value)
-})
+const route = useRoute()
+const router = useRouter()
+const sessionStore = useSessionStore()
+
+const memberId = Number(route.params.id) || null
+const isEdit = memberId !== null
+const loading = ref(true)
+
+// Kembali ke halaman asal; ke daftar jemaat bila tidak ada riwayat.
+const goBack = () => {
+  if (window.history.state?.back) router.back()
+  else router.replace('/data-jemaat')
+}
 
 const submitting = ref(false)
 const formRef = ref(null)
@@ -272,6 +285,35 @@ const areaOptions = computed(() => {
   }))
 })
 
+// Autocomplete nama keluarga
+const families = ref([])
+const familyOptions = ref([])
+
+const filterFamilies = (input, update) => {
+  update(() => {
+    const keyword = input.trim().toLowerCase()
+    familyOptions.value = families.value
+      .map((f) => f.namaKeluarga)
+      .filter((name) => name.toLowerCase().includes(keyword))
+  })
+}
+
+const onFamilySelected = (name) => {
+  form.value.family = name || ''
+  // Saat edit, data jemaat yang sudah ada tidak ditimpa.
+  if (isEdit || !name) return
+
+  // listJemaat terurut dari yang terbaru diinput.
+  const relative = jemaatStore.listJemaat.find((m) => m.family === name)
+  const family = families.value.find((f) => f.namaKeluarga === name)
+  const address = relative?.address || family?.alamat
+  const area = relative?.area || family?.namaWilayah
+  if (area) form.value.area = area
+  if (address) form.value.address = address
+  if (relative?.status) form.value.status = relative.status
+  if (relative?.membership) form.value.membership = relative.membership
+}
+
 // Rules
 const requiredRule = (val) => !!val || 'Wajib diisi'
 const phoneRule = (val) => !val || /^[0-9]{10,14}$/.test(val) || 'Nomor HP harus berupa 10-14 digit angka'
@@ -279,31 +321,25 @@ const emailRule = (val) => !val || /.+@.+\..+/.test(val) || 'Format email tidak 
 const dateRule = (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val) || 'Format tanggal tidak valid (YYYY-MM-DD)'
 const optDateRule = (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val) || 'Format tanggal tidak valid (YYYY-MM-DD)'
 
-// Sync form with member prop if in Edit mode
-watch(() => props.member, (newVal) => {
-  photoFile.value = null
-  if (newVal) {
-    form.value = {
-      fullName: newVal.fullName || newVal.name || '',
-      gender: newVal.gender || null,
-      birthPlace: newVal.birthPlace || '',
-      birthDate: newVal.birthDate || '',
-      phone: newVal.phone || '',
-      email: newVal.email || '',
-      area: newVal.area || null,
-      family: newVal.family || '',
-      status: newVal.status || null,
-      membership: newVal.membership || 'Anggota',
-      baptismDate: newVal.baptismDate || '',
-      address: newVal.address || '',
-      notes: newVal.notes || '',
-      emergencyContact: newVal.emergencyContact || '',
-      photo: newVal.photo || ''
-    }
-  } else {
-    resetForm()
+const fillForm = (member) => {
+  form.value = {
+    fullName: member.fullName || member.name || '',
+    gender: member.gender || null,
+    birthPlace: member.birthPlace || '',
+    birthDate: member.birthDate || '',
+    phone: member.phone || '',
+    email: member.email || '',
+    area: member.area || null,
+    family: member.family || '',
+    status: member.status || null,
+    membership: member.membership || 'Anggota',
+    baptismDate: member.baptismDate || '',
+    address: member.address || '',
+    notes: member.notes || '',
+    emergencyContact: member.emergencyContact || '',
+    photo: member.photo || ''
   }
-}, { immediate: true })
+}
 
 function resetForm() {
   form.value = {
@@ -354,7 +390,7 @@ const onSubmit = async () => {
   const isDuplicate = jemaatStore.listJemaat.some(m =>
     m.fullName.toLowerCase().trim() === form.value.fullName.toLowerCase().trim() &&
     m.phone.trim() === form.value.phone.trim() &&
-    (!props.member || m.id !== props.member.id)
+    m.id !== memberId
   )
 
   if (isDuplicate) {
@@ -388,16 +424,15 @@ const onSubmit = async () => {
       photo: form.value.photo
     }
 
-    let result
-    if (props.member) {
-      result = await jemaatStore.updateJemaat(props.member.id, payload)
+    if (isEdit) {
+      await jemaatStore.updateJemaat(memberId, payload)
       $q.notify({
         type: 'positive',
         message: 'Data jemaat berhasil diperbarui!',
         position: 'top'
       })
     } else {
-      result = await jemaatStore.createJemaat(payload)
+      await jemaatStore.createJemaat(payload)
       $q.notify({
         type: 'positive',
         message: 'Jemaat baru berhasil ditambahkan!',
@@ -405,9 +440,7 @@ const onSubmit = async () => {
       })
     }
 
-    emit('saved', result)
-    dialogModel.value = false
-    resetForm()
+    goBack()
   } catch (error) {
     $q.notify({
       type: 'negative',
@@ -419,7 +452,26 @@ const onSubmit = async () => {
   }
 }
 
-onMounted(() => {
-  wilayahStore.loadWilayah()
+onMounted(async () => {
+  if (sessionStore.currentUser?.roleCode === 'viewer') {
+    router.replace('/data-jemaat')
+    return
+  }
+
+  try {
+    wilayahStore.loadWilayah()
+    // Daftar jemaat dipakai untuk deteksi duplikat.
+    await jemaatStore.loadJemaat()
+    families.value = await getAllKeluarga()
+    if (isEdit) {
+      const member = await jemaatStore.getJemaatDetail(memberId)
+      if (!member) throw new Error('Data jemaat tidak ditemukan')
+      fillForm(member)
+    }
+    loading.value = false
+  } catch (error) {
+    $q.notify({ type: 'negative', message: error.message || String(error), position: 'top' })
+    goBack()
+  }
 })
 </script>

@@ -69,3 +69,33 @@ export const getWeeklyAttendance = async (today = new Date()) => {
   if (!row?.sessions || !row.members) return null
   return Math.round((row.present / (row.sessions * row.members)) * 100)
 }
+
+// Persentase jemaat aktif yang hadir per sesi: { [eventId]: { present, members, rate } }
+export const getAttendanceByEvent = async () => {
+  const rows = await queryMany(
+    `
+      SELECT
+        e.id,
+        COUNT(j.id) AS present,
+        (SELECT COUNT(1) FROM jemaat WHERE deleted_at IS NULL AND status_jemaat = 'Aktif') AS members
+      FROM event_ibadah e
+      LEFT JOIN presensi_ibadah p
+        ON p.event_ibadah_id = e.id AND p.deleted_at IS NULL AND p.status_presensi = 'hadir'
+      LEFT JOIN jemaat j
+        ON j.id = p.jemaat_id AND j.deleted_at IS NULL AND j.status_jemaat = 'Aktif'
+      WHERE e.deleted_at IS NULL
+      GROUP BY e.id;
+    `,
+  )
+
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.id,
+      {
+        present: row.present,
+        members: row.members,
+        rate: row.members ? Math.round((row.present / row.members) * 100) : 0,
+      },
+    ]),
+  )
+}

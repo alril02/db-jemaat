@@ -1,5 +1,5 @@
 <template>
-  <q-layout view="lhh lpR fFf" class="app-shell">
+  <q-layout view="lHh LpR fFf" class="app-shell">
     <q-header elevated class="app-header">
       <q-toolbar class="app-toolbar">
         <q-btn
@@ -38,7 +38,9 @@
         <q-btn flat round icon="help_outline" aria-label="Bantuan" class="q-ml-sm" />
         <q-btn flat round icon="notifications" aria-label="Notifikasi" />
 
-        <q-avatar size="36px" class="q-ml-md" color="grey-3" text-color="grey-7" icon="person" />
+        <q-btn flat round class="q-ml-md" aria-label="Profil" to="/profile">
+          <MemberAvatar size="36px" :photo="sessionStore.currentUser?.photo" name="Foto profil" />
+        </q-btn>
       </q-toolbar>
     </q-header>
 
@@ -99,16 +101,16 @@
 
         <div class="q-pa-md">
           <q-card flat bordered class="app-profile">
-            <q-card-section class="row items-center">
-              <q-avatar size="44px" color="grey-3" text-color="grey-7" icon="person" />
+            <q-card-section class="row items-center no-wrap cursor-pointer" @click="router.push('/profile')">
+              <MemberAvatar size="44px" :photo="sessionStore.currentUser?.photo" name="Foto profil" />
               <div class="q-ml-md">
-                <div class="text-subtitle2 text-weight-medium">Admin Gereja</div>
-                <div class="text-caption text-grey-6">Sekretariat</div>
+                <div class="text-subtitle2 text-weight-medium">{{ sessionStore.currentUser?.fullName }}</div>
+                <div class="text-caption text-grey-6">{{ sessionStore.currentUser?.roleName }}</div>
               </div>
             </q-card-section>
             <q-card-actions align="between">
-              <q-btn flat color="primary" label="Profil" />
-              <q-btn flat color="negative" label="Keluar" />
+              <q-btn flat color="primary" label="Profil" to="/profile" />
+              <q-btn flat color="negative" label="Keluar" @click="sessionStore.lock()" />
             </q-card-actions>
           </q-card>
         </div>
@@ -116,15 +118,17 @@
     </q-drawer>
 
     <q-page-container>
-      <router-view />
+      <router-view :key="route.path" />
     </q-page-container>
   </q-layout>
 </template>
 
 <script setup>
 import ThemeSwitcher from 'components/ThemeSwitcher.vue'
+import MemberAvatar from 'components/MemberAvatar.vue'
+import { useSessionStore } from 'stores/session'
 import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getRecentActivities, getWeeklyAttendance } from 'src/services/summaryService'
 import { formatDbDateTime } from 'src/utils/datetime'
 
@@ -132,6 +136,8 @@ const leftDrawerOpen = ref(false)
 const search = ref('')
 
 const route = useRoute()
+const router = useRouter()
+const sessionStore = useSessionStore()
 const lastUpdate = ref('')
 const attendance = ref(null)
 

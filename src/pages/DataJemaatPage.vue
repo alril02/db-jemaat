@@ -388,7 +388,6 @@
     </q-card>
 
     <!-- Dialogs -->
-    <FormTambahJemaat v-model="formDialog" :member="editingMember" @saved="handleSaved" />
     <DetailKeluargaDialog
       v-model="familyDialog"
       :family-name="selectedFamily"
@@ -402,7 +401,6 @@
 import MemberAvatar from 'components/MemberAvatar.vue'
 import { toLocalDate } from 'src/utils/datetime'
 import { computed, onMounted, ref } from 'vue'
-import FormTambahJemaat from 'components/FormTambahJemaat.vue'
 import DetailKeluargaDialog from 'components/DetailKeluargaDialog.vue'
 import ImportCsvDialog from 'components/ImportCsvDialog.vue'
 import { useJemaatStore } from 'stores/jemaat'
@@ -435,12 +433,10 @@ const sortBy = ref('name_asc')
 
 // Dialog controls
 const router = useRouter()
-const formDialog = ref(false)
 const familyDialog = ref(false)
 const importCsvDialog = ref(false)
 
 const selectedFamily = ref('')
-const editingMember = ref(null)
 
 // Desktop Table Pagination
 const pagination = ref({ page: 1, rowsPerPage: 10 })
@@ -603,13 +599,11 @@ const resetFilter = () => {
 }
 
 const openAddForm = () => {
-  editingMember.value = null
-  formDialog.value = true
+  router.push('/data-jemaat/tambah')
 }
 
 const openEditForm = (member) => {
-  editingMember.value = member
-  formDialog.value = true
+  router.push(`/data-jemaat/${member.id}/edit`)
 }
 
 const openDetail = (member) => {
