@@ -68,8 +68,11 @@
             <q-btn flat color="primary" label="Kelola Data" to="/data-jemaat" style="border-radius: 8px;" />
           </q-card-section>
           <q-separator />
-          <q-list padding separator>
-            <q-item v-for="activity in activities" :key="activity.title" class="q-py-md">
+          <q-card-section v-if="activities.length === 0" class="text-center q-py-lg text-grey-6">
+            Belum ada aktivitas.
+          </q-card-section>
+          <q-list v-else padding separator>
+            <q-item v-for="activity in activities" :key="activity.key" class="q-py-md">
               <q-item-section avatar>
                 <q-avatar :color="activity.color" text-color="white" class="shadow-sm">
                   <q-icon :name="activity.icon" />
@@ -92,11 +95,14 @@
         <q-card flat bordered class="content-card shadow-1" style="border-radius: 12px;">
           <q-card-section class="q-pa-md">
             <div class="text-subtitle1 text-weight-bold text-grey-9">Jadwal Pelayanan</div>
-            <div class="text-caption text-grey-6">Agenda ibadah dan latihan pelayanan terdekat</div>
+            <div class="text-caption text-grey-6">Sesi ibadah terdekat</div>
           </q-card-section>
           <q-separator />
-          <q-list padding separator>
-            <q-item v-for="schedule in schedules" :key="schedule.title" class="q-py-md">
+          <q-card-section v-if="schedules.length === 0" class="text-center q-py-lg text-grey-6">
+            Belum ada sesi ibadah terjadwal.
+          </q-card-section>
+          <q-list v-else padding separator>
+            <q-item v-for="schedule in schedules" :key="schedule.id" class="q-py-md">
               <q-item-section>
                 <q-item-label class="text-weight-bold text-grey-8">{{ schedule.title }}</q-item-label>
                 <q-item-label caption class="text-grey-6">{{ schedule.detail }}</q-item-label>
@@ -130,9 +136,7 @@
           <q-card flat bordered class="member-card shadow-sm" style="border-radius: 8px; border-left: 3px solid var(--q-primary);">
             <q-card-section class="q-pa-sm">
               <div class="row items-center no-wrap">
-                <q-avatar size="36px" class="shadow-sm">
-                  <img :src="member.photo" alt="avatar" />
-                </q-avatar>
+                <MemberAvatar size="36px" class="shadow-sm" :photo="member.photo" />
                 <div class="q-ml-sm">
                   <div class="text-subtitle2 text-weight-bold text-grey-9">{{ member.name }}</div>
                   <div class="text-caption text-grey-6">{{ member.area }}</div>
@@ -155,15 +159,20 @@
 </template>
 
 <script setup>
+import MemberAvatar from 'components/MemberAvatar.vue'
 import { computed, onMounted, ref } from 'vue'
 import FormTambahJemaat from 'components/FormTambahJemaat.vue'
 import KartuJemaatDialog from 'components/KartuJemaatDialog.vue'
 import { useJemaatStore } from 'stores/jemaat'
 import { useSessionStore } from 'stores/session'
+import { useEventStore } from 'stores/event'
+import { formatDbDateTime, toLocalDate } from 'src/utils/datetime'
+import { getRecentActivities } from 'src/services/summaryService'
 
 const formDialog = ref(false)
 const jemaatStore = useJemaatStore()
 const sessionStore = useSessionStore()
+const eventStore = useEventStore()
 
 const loading = ref(true)
 const stats = ref({
@@ -222,51 +231,59 @@ const newestMembers = computed(() => {
     name: m.fullName || m.name || '',
     area: m.area || '',
     status: m.status || '',
-    photo: m.photo || 'https://cdn.quasar.dev/img/avatar1.jpg'
+    photo: m.photo || ''
   }))
 })
 
-const activities = [
-  {
-    title: 'Pendaftaran jemaat baru',
-    detail: 'Data jemaat tersimpan di SQLite lokal',
-    time: 'Terbaru',
-    icon: 'person_add',
-    color: 'primary'
-  },
-  {
-    title: 'Perubahan status keluarga',
-    detail: 'Keluarga terhubung ke wilayah rayon',
-    time: 'Terbaru',
-    icon: 'swap_horiz',
-    color: 'indigo'
-  },
-  {
-    title: 'Database Terkunci PIN',
-    detail: 'Proteksi keamanan data lokal diaktifkan',
-    time: 'Sistem',
-    icon: 'security',
-    color: 'positive'
-  }
-]
+const activityStyles = {
+  jemaat: { label: 'Jemaat', icon: 'person', color: 'primary' },
+  keluarga: { label: 'Keluarga', icon: 'home', color: 'indigo' },
+  wilayah: { label: 'Wilayah', icon: 'map', color: 'teal' },
+  event: { label: 'Sesi ibadah', icon: 'event', color: 'deep-purple' },
+  presensi: { label: 'Presensi', icon: 'how_to_reg', color: 'positive' }
+}
+const actionLabels = { created: 'ditambahkan', updated: 'diperbarui', deleted: 'dihapus', recorded: 'dicatat' }
 
-const schedules = [
-  {
-    title: 'Ibadah Raya Pagi',
-    detail: 'Pukul 08:00 - 10:00, Gedung Utama',
-    time: 'Minggu'
-  },
-  {
-    title: 'Komsel Wilayah Malalayang',
-    detail: 'Host: Keluarga Mantiri',
-    time: 'Selasa'
-  },
-  {
-    title: 'Latihan Musik & Pelayanan',
-    detail: 'Pukul 18:00, Studio Musik',
-    time: 'Jumat'
-  }
-]
+const recentActivities = ref([])
+
+const activities = computed(() =>
+  recentActivities.value.map((row) => {
+    const style = activityStyles[row.type]
+    return {
+      key: `${row.type}-${row.id}`,
+      title: `${style.label} ${actionLabels[row.action]}`,
+      detail: row.type === 'presensi' ? `${row.name}: ${row.total} hadir` : row.name,
+      time: formatDbDateTime(row.time),
+      icon: style.icon,
+      color: style.color
+    }
+  })
+)
+
+const formatEventDate = (tanggal) =>
+  new Date(`${tanggal}T00:00:00`).toLocaleDateString('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  })
+
+// Sesi mulai hari ini ke depan yang belum selesai atau dibatalkan.
+const schedules = computed(() => {
+  const today = toLocalDate()
+  return eventStore.listEvents
+    .filter((e) => e.tanggal >= today && !['finished', 'cancelled'].includes(e.status))
+    .sort((a, b) => `${a.tanggal} ${a.jamMulai || ''}`.localeCompare(`${b.tanggal} ${b.jamMulai || ''}`))
+    .slice(0, 5)
+    .map((e) => {
+      const jam = [e.jamMulai, e.jamSelesai].filter(Boolean).join(' - ')
+      return {
+        id: e.id,
+        title: e.namaEvent,
+        detail: [jam && `Pukul ${jam}`, e.lokasi].filter(Boolean).join(', '),
+        time: formatEventDate(e.tanggal)
+      }
+    })
+})
 
 const fetchStats = async () => {
   loading.value = true
@@ -282,6 +299,7 @@ const fetchStats = async () => {
 const handleSaved = async () => {
   await jemaatStore.loadJemaat()
   await fetchStats()
+  recentActivities.value = await getRecentActivities()
 }
 
 onMounted(async () => {
@@ -290,6 +308,8 @@ onMounted(async () => {
   }
 
   await jemaatStore.loadJemaat()
+  await eventStore.loadEvents()
+  recentActivities.value = await getRecentActivities()
   await fetchStats()
 })
 </script>

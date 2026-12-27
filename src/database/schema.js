@@ -219,7 +219,7 @@ export const DEFAULT_DEMO_JEMAAT = [
     status_keanggotaan: 'Anggota',
     tanggal_baptis: '2009-05-12',
     kontak_darurat: 'Rey Mantiri - 0813-1122-3434',
-    foto: 'https://cdn.quasar.dev/img/avatar1.jpg',
+    foto: '',
     catatan: 'Pelayan musik',
   },
 ]

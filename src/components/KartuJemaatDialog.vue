@@ -33,9 +33,7 @@
           <div class="row q-col-gutter-md q-pa-md">
             <div class="col-12 col-md-4">
               <div class="column items-center">
-                <q-avatar size="96px" class="bg-grey-3">
-                  <img :src="displayMember.photo" :alt="displayMember.fullName" />
-                </q-avatar>
+                <MemberAvatar size="96px" :photo="displayMember.photo" />
                 <div class="text-subtitle1 text-weight-bold q-mt-sm">
                   {{ displayMember.fullName }}
                 </div>
@@ -116,6 +114,7 @@
 </template>
 
 <script setup>
+import MemberAvatar from 'components/MemberAvatar.vue'
 import { computed } from 'vue'
 import { useJemaatStore } from 'stores/jemaat'
 import logo from 'assets/images.png'

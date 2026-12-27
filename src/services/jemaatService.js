@@ -1,7 +1,7 @@
 import { formatDbDateTime } from 'src/utils/datetime'
 import { ensureDatabaseReady, getDatabase } from 'src/services/sqliteService'
+import { cleanPhoto } from 'src/utils/photo'
 
-const DEFAULT_PHOTO = 'https://cdn.quasar.dev/img/avatar1.jpg'
 
 const mapJemaatRow = (row) => ({
   id: row.id,
@@ -25,7 +25,7 @@ const mapJemaatRow = (row) => ({
   address: row.alamat,
   notes: row.catatan,
   emergencyContact: row.kontak_darurat,
-  photo: row.foto || DEFAULT_PHOTO,
+  photo: cleanPhoto(row.foto),
   attendanceRate: row.attendance_rate ?? 0,
   attendanceNote: formatDbDateTime(row.attendance_note),
 })
@@ -66,26 +66,40 @@ const ensureWilayah = async (payload = {}) => {
     return payload.wilayah_id
   }
 
-  const wilayahName = payload.area || payload.wilayah || 'Wilayah Umum'
-  const wilayahCode = (payload.wilayah_kode || wilayahName || 'WIL')
+  const wilayahName = String(payload.area || payload.wilayah || 'Wilayah Umum').trim()
+
+  // Cocokkan berdasarkan nama: kode wilayah bisa diisi manual di menu Wilayah.
+  const existing = await queryOne(
+    'SELECT id FROM wilayah WHERE LOWER(TRIM(nama)) = LOWER(?) AND deleted_at IS NULL ORDER BY id LIMIT 1;',
+    [wilayahName],
+  )
+  if (existing?.id) {
+    return existing.id
+  }
+
+  const baseCode = (payload.wilayah_kode || wilayahName)
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 10) || 'WIL'
 
-  return ensureLookupRow(
-    'wilayah',
-    'kode',
-    payload.wilayah_kode || wilayahCode,
-    ['uuid', 'nama', 'kode', 'penanggung_jawab', 'catatan'],
+  // Kode harus unik, termasuk terhadap wilayah yang sudah dihapus.
+  let wilayahCode = baseCode
+  for (let i = 2; await queryOne('SELECT id FROM wilayah WHERE kode = ?;', [wilayahCode]); i++) {
+    wilayahCode = `${baseCode}_${i}`
+  }
+
+  const result = await run(
+    'INSERT INTO wilayah (uuid, nama, kode, penanggung_jawab, catatan) VALUES (?, ?, ?, ?, ?);',
     [
-      payload.wilayah_uuid || `wilayah-${wilayahCode.toLowerCase()}`,
+      payload.wilayah_uuid || `wilayah-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       wilayahName,
-      payload.wilayah_kode || wilayahCode,
+      wilayahCode,
       payload.penanggung_jawab || null,
       payload.catatan_wilayah || null,
     ],
   )
+  return result?.changes?.lastId ?? null
 }
 
 const ensureKeluarga = async (payload = {}, wilayahId) => {
@@ -225,7 +239,7 @@ export const createJemaat = async (payload) => {
       payload.membership || 'Anggota',
       payload.baptismDate || '',
       payload.emergencyContact || '',
-      payload.photo || DEFAULT_PHOTO,
+      payload.photo || '',
       payload.notes || '',
     ],
   )
@@ -241,7 +255,9 @@ export const updateJemaat = async (id, payload) => {
     throw new Error('Jemaat not found')
   }
 
-  const wilayahId = payload.wilayah_id || current.wilayahId || (await ensureWilayah(payload))
+  const areaChanged = Boolean(payload.area) && payload.area !== current.area
+  const wilayahId =
+    payload.wilayah_id || (!areaChanged && current.wilayahId) || (await ensureWilayah(payload))
   const keluargaId = payload.keluarga_id || current.keluargaId || (await ensureKeluarga(payload, wilayahId))
 
   await db.run(

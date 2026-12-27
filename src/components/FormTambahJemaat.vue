@@ -16,6 +16,31 @@
         <q-card-section>
           <q-form ref="formRef" class="q-gutter-md q-pa-md" @submit.prevent="onSubmit">
             <div class="row q-col-gutter-md">
+              <div class="col-12 row items-center no-wrap">
+                <MemberAvatar :photo="form.photo" size="80px" class="q-mr-md" />
+                <q-file
+                  v-model="photoFile"
+                  label="Foto Profil (opsional)"
+                  accept="image/*"
+                  outlined
+                  class="col"
+                  @update:model-value="onPhotoSelected"
+                >
+                  <template #prepend>
+                    <q-icon name="photo_camera" />
+                  </template>
+                </q-file>
+                <q-btn
+                  v-if="form.photo"
+                  flat
+                  round
+                  icon="delete"
+                  color="negative"
+                  class="q-ml-sm"
+                  aria-label="Hapus foto"
+                  @click="removePhoto"
+                />
+              </div>
               <div class="col-12 col-md-6">
                 <q-input
                   v-model="form.fullName"
@@ -68,7 +93,7 @@
               <div class="col-12 col-md-6">
                 <q-input
                   v-model="form.email"
-                  label="Email"
+                  label="Email (opsional)"
                   outlined
                   type="email"
                   :rules="[emailRule]"
@@ -177,6 +202,8 @@ import { computed, ref, onMounted, watch } from 'vue'
 import { useJemaatStore } from 'src/stores/jemaat'
 import { useWilayahStore } from 'src/stores/wilayah'
 import { useQuasar } from 'quasar'
+import MemberAvatar from 'components/MemberAvatar.vue'
+import { resizePhoto } from 'src/utils/photo'
 
 const props = defineProps({
   modelValue: {
@@ -201,6 +228,7 @@ const dialogModel = computed({
 
 const submitting = ref(false)
 const formRef = ref(null)
+const photoFile = ref(null)
 
 const form = ref({
   fullName: '',
@@ -216,7 +244,8 @@ const form = ref({
   baptismDate: '',
   address: '',
   notes: '',
-  emergencyContact: ''
+  emergencyContact: '',
+  photo: ''
 })
 
 const genderOptions = [
@@ -252,6 +281,7 @@ const optDateRule = (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val) || 'Format 
 
 // Sync form with member prop if in Edit mode
 watch(() => props.member, (newVal) => {
+  photoFile.value = null
   if (newVal) {
     form.value = {
       fullName: newVal.fullName || newVal.name || '',
@@ -267,7 +297,8 @@ watch(() => props.member, (newVal) => {
       baptismDate: newVal.baptismDate || '',
       address: newVal.address || '',
       notes: newVal.notes || '',
-      emergencyContact: newVal.emergencyContact || ''
+      emergencyContact: newVal.emergencyContact || '',
+      photo: newVal.photo || ''
     }
   } else {
     resetForm()
@@ -289,9 +320,30 @@ function resetForm() {
     baptismDate: '',
     address: '',
     notes: '',
-    emergencyContact: ''
+    emergencyContact: '',
+    photo: ''
   }
+  photoFile.value = null
   formRef.value?.resetValidation()
+}
+
+const onPhotoSelected = async (file) => {
+  if (!file) return
+  try {
+    form.value.photo = await resizePhoto(file)
+  } catch {
+    photoFile.value = null
+    $q.notify({
+      type: 'negative',
+      message: 'Foto tidak dapat dibaca. Gunakan file gambar JPG atau PNG.',
+      position: 'top'
+    })
+  }
+}
+
+function removePhoto() {
+  form.value.photo = ''
+  photoFile.value = null
 }
 
 const onSubmit = async () => {
@@ -332,7 +384,8 @@ const onSubmit = async () => {
       baptismDate: form.value.baptismDate,
       address: form.value.address,
       notes: form.value.notes,
-      emergencyContact: form.value.emergencyContact
+      emergencyContact: form.value.emergencyContact,
+      photo: form.value.photo
     }
 
     let result

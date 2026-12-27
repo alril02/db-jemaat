@@ -1,24 +1,34 @@
 <template>
-  <q-dialog v-model="dialogModel" persistent>
-    <q-card class="q-pa-sm" style="min-width: 320px; width: 100%; max-width: 760px; border-radius: 12px;">
-      <q-card-section class="row items-center justify-between">
-        <div>
-          <div class="text-h6 text-weight-bold">Detail Jemaat</div>
+  <q-page class="q-pa-md">
+    <div class="row items-center justify-between q-col-gutter-sm q-mb-md">
+      <div class="row items-center no-wrap">
+        <q-btn flat round icon="arrow_back" aria-label="Kembali" to="/data-jemaat" />
+        <div class="q-ml-sm">
+          <div class="text-h5 text-weight-bold text-grey-9">Detail Jemaat</div>
           <div class="text-caption text-grey-6">Informasi lengkap jemaat</div>
         </div>
-        <q-btn flat round icon="close" @click="dialogModel = false" />
+      </div>
+      <div v-if="!isViewer && member" class="row q-gutter-sm">
+        <q-btn outline color="negative" icon="delete" label="Hapus" @click="confirmDelete" />
+        <q-btn unelevated color="primary" icon="edit" label="Edit Data" @click="onEdit" />
+      </div>
+    </div>
+
+    <q-card flat bordered style="border-radius: 12px;">
+      <q-card-section v-if="loading" class="flex flex-center q-pa-xl">
+        <q-spinner color="primary" size="40px" />
       </q-card-section>
 
-      <q-separator />
+      <q-card-section v-else-if="!member" class="text-center q-py-xl text-grey-6">
+        Data jemaat tidak ditemukan.
+      </q-card-section>
 
-      <q-card-section v-if="member">
+      <q-card-section v-else>
         <div class="row q-col-gutter-lg">
           <div class="col-12 col-md-4">
             <q-card flat bordered class="q-pa-md bg-grey-1 text-center" style="border-radius: 8px;">
               <div class="column items-center">
-                <q-avatar size="100px" class="q-mb-md shadow-1">
-                  <img :src="member.photo" :alt="member.name" />
-                </q-avatar>
+                <MemberAvatar size="100px" class="q-mb-md shadow-1" :photo="member.photo" />
                 <div class="text-subtitle1 text-weight-bold text-grey-9">{{ member.name }}</div>
                 <div class="text-caption text-grey-6 q-mt-xs">{{ member.family || 'Belum ada keluarga' }}</div>
                 
@@ -97,62 +107,56 @@
                   rounded
                   class="q-mt-sm"
                 />
-                <div class="text-caption text-grey-6 q-mt-xs">{{ member.attendanceRate }}% kehadiran</div>
+                <div class="text-caption text-grey-6 q-mt-xs">{{ Math.round(member.attendanceRate) }}% kehadiran</div>
               </q-card-section>
             </q-card>
           </div>
         </div>
       </q-card-section>
 
-      <q-separator v-if="!isViewer" />
-
-      <!-- Action buttons for editing/deleting -->
-      <q-card-actions v-if="!isViewer && member" align="right" class="q-pa-md q-gutter-sm">
-        <q-btn
-          outline
-          color="negative"
-          icon="delete"
-          label="Hapus"
-          @click="confirmDelete"
-        />
-        <q-btn
-          unelevated
-          color="primary"
-          icon="edit"
-          label="Edit Data"
-          @click="onEdit"
-        />
-      </q-card-actions>
     </q-card>
-  </q-dialog>
+
+    <FormTambahJemaat v-model="formDialog" :member="editingMember" @saved="loadMember" />
+  </q-page>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import MemberAvatar from 'components/MemberAvatar.vue'
+import FormTambahJemaat from 'components/FormTambahJemaat.vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useJemaatStore } from 'src/stores/jemaat'
 import { useSessionStore } from 'src/stores/session'
 import { useQuasar } from 'quasar'
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false
-  },
-  member: {
-    type: Object,
-    default: null
-  }
-})
-
-const emit = defineEmits(['update:modelValue', 'edit'])
 const jemaatStore = useJemaatStore()
 const sessionStore = useSessionStore()
 const $q = useQuasar()
 
-const dialogModel = computed({
-  get: () => props.modelValue,
-  set: (value) => emit('update:modelValue', value)
-})
+const route = useRoute()
+const router = useRouter()
+
+const member = ref(null)
+const loading = ref(true)
+const formDialog = ref(false)
+const editingMember = ref(null)
+
+const loadMember = async () => {
+  try {
+    member.value = await jemaatStore.getJemaatDetail(Number(route.params.id))
+  } catch (error) {
+    member.value = null
+    $q.notify({
+      type: 'negative',
+      message: `Gagal memuat data jemaat: ${error.message || error}`,
+      position: 'top'
+    })
+  } finally {
+    loading.value = false
+  }
+}
+
+watch(() => route.params.id, (id) => id && loadMember(), { immediate: true })
 
 const isViewer = computed(() => sessionStore.currentUser?.roleCode === 'viewer')
 
@@ -163,14 +167,15 @@ const statusColor = (status) => {
 }
 
 const onEdit = () => {
-  dialogModel.value = false
-  emit('edit', props.member)
+  // Salinan baru agar form selalu diisi ulang dari data tersimpan.
+  editingMember.value = { ...member.value }
+  formDialog.value = true
 }
 
 const confirmDelete = () => {
   $q.dialog({
     title: 'Konfirmasi Hapus',
-    message: `Apakah Anda yakin ingin menghapus data jemaat "${props.member.name}" secara permanen dari daftar aktif?`,
+    message: `Apakah Anda yakin ingin menghapus data jemaat "${member.value.name}" secara permanen dari daftar aktif?`,
     cancel: {
       label: 'Batal',
       flat: true
@@ -183,13 +188,13 @@ const confirmDelete = () => {
     persistent: true
   }).onOk(async () => {
     try {
-      await jemaatStore.softDeleteJemaat(props.member.id)
+      await jemaatStore.softDeleteJemaat(member.value.id)
       $q.notify({
         type: 'positive',
-        message: `Data jemaat ${props.member.name} berhasil dihapus.`,
+        message: `Data jemaat ${member.value.name} berhasil dihapus.`,
         position: 'top'
       })
-      dialogModel.value = false
+      router.push('/data-jemaat')
     } catch (error) {
       $q.notify({
         type: 'negative',

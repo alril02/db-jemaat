@@ -16,7 +16,7 @@ const mapMemberForCard = (member) => ({
   address: member?.address || '',
   notes: member?.notes || '',
   emergencyContact: member?.emergencyContact || '',
-  photo: member?.photo || 'https://cdn.quasar.dev/img/avatar1.jpg',
+  photo: member?.photo || '',
   cardNumber: member?.cardNumber || `EC-${String(member?.id || 0).padStart(4, '0')}`,
 })
 

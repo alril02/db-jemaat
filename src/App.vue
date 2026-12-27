@@ -221,6 +221,20 @@ watch(enteredPin, async (newVal) => {
   }
 })
 
+// Input PIN lewat keyboard fisik, hanya saat layar kunci tampil
+const handlePinKeydown = (event) => {
+  const lockScreenVisible =
+    !dbStore.loading && !dbStore.error && sessionStore.isLocked && !sessionStore.currentUser?.mustChangeCredential
+  if (!lockScreenVisible || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+
+  if (/^[0-9]$/.test(event.key)) pressKey(event.key)
+  else if (event.key === 'Backspace') pressBackspace()
+  else if (event.key === 'Escape' || event.key === 'Delete') clearPin()
+  else return
+
+  event.preventDefault()
+}
+
 // Inactivity Auto-Lock Handler
 const resetInactivityTimer = () => {
   if (inactivityTimeout) clearTimeout(inactivityTimeout)
@@ -241,6 +255,8 @@ const resetInactivityTimer = () => {
 }
 
 onMounted(() => {
+  window.addEventListener('keydown', handlePinKeydown)
+
   // Listen for user actions globally to reset lock timer
   window.addEventListener('mousemove', resetInactivityTimer)
   window.addEventListener('mousedown', resetInactivityTimer)
@@ -263,6 +279,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('keydown', handlePinKeydown)
   window.removeEventListener('mousemove', resetInactivityTimer)
   window.removeEventListener('mousedown', resetInactivityTimer)
   window.removeEventListener('keypress', resetInactivityTimer)

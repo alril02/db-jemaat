@@ -101,7 +101,7 @@ const migrateLegacyJemaatRows = async (db) => {
         row.membership || 'Anggota',
         row.baptismDate || '',
         row.emergencyContact || '',
-        row.photo || 'https://cdn.quasar.dev/img/avatar1.jpg',
+        row.photo || '',
         row.notes || '',
       ],
     )

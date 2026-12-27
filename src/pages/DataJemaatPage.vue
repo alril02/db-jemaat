@@ -253,9 +253,7 @@
           <template #body-cell-name="props">
             <q-td :props="props">
               <div class="row items-center no-wrap">
-                <q-avatar size="32px" class="q-mr-sm">
-                  <img :src="props.row.photo" alt="avatar" />
-                </q-avatar>
+                <MemberAvatar size="32px" class="q-mr-sm" :photo="props.row.photo" />
                 <div>
                   <q-btn
                     flat
@@ -301,9 +299,7 @@
           >
             <q-card flat bordered class="jemaat-mobile-card shadow-sm q-pa-sm" style="border-radius: 10px;">
               <q-card-section class="row items-start no-wrap q-pa-xs">
-                <q-avatar size="50px" class="shadow-1">
-                  <img :src="row.photo" alt="avatar" />
-                </q-avatar>
+                <MemberAvatar size="50px" class="shadow-1" :photo="row.photo" />
                 <div class="q-ml-md col-grow">
                   <div class="row items-center justify-between no-wrap">
                     <div class="text-subtitle2 text-weight-bold text-grey-9 cursor-pointer" @click="openDetail(row)">
@@ -393,7 +389,6 @@
 
     <!-- Dialogs -->
     <FormTambahJemaat v-model="formDialog" :member="editingMember" @saved="handleSaved" />
-    <DetailJemaatDialog v-model="detailDialog" :member="selectedMember" @edit="openEditForm" />
     <DetailKeluargaDialog
       v-model="familyDialog"
       :family-name="selectedFamily"
@@ -404,16 +399,17 @@
 </template>
 
 <script setup>
+import MemberAvatar from 'components/MemberAvatar.vue'
 import { toLocalDate } from 'src/utils/datetime'
 import { computed, onMounted, ref } from 'vue'
 import FormTambahJemaat from 'components/FormTambahJemaat.vue'
-import DetailJemaatDialog from 'components/DetailJemaatDialog.vue'
 import DetailKeluargaDialog from 'components/DetailKeluargaDialog.vue'
 import ImportCsvDialog from 'components/ImportCsvDialog.vue'
 import { useJemaatStore } from 'stores/jemaat'
 import { useWilayahStore } from 'stores/wilayah'
 import { useSessionStore } from 'stores/session'
 import { useQuasar } from 'quasar'
+import { useRouter } from 'vue-router'
 
 const jemaatStore = useJemaatStore()
 const wilayahStore = useWilayahStore()
@@ -438,8 +434,8 @@ const selectedBaptism = ref(null)
 const sortBy = ref('name_asc')
 
 // Dialog controls
+const router = useRouter()
 const formDialog = ref(false)
-const detailDialog = ref(false)
 const familyDialog = ref(false)
 const importCsvDialog = ref(false)
 
@@ -617,11 +613,8 @@ const openEditForm = (member) => {
 }
 
 const openDetail = (member) => {
-  jemaatStore.selectJemaat(member)
-  detailDialog.value = true
+  router.push(`/data-jemaat/${member.id}`)
 }
-
-const selectedMember = computed(() => jemaatStore.selectedJemaat)
 
 const familyMembers = computed(() => {
   if (!selectedFamily.value) return []

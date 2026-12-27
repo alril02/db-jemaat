@@ -1,5 +1,5 @@
 <template>
-  <q-layout view="hHh Lpr lFf" class="app-shell">
+  <q-layout view="lhh lpR fFf" class="app-shell">
     <q-header elevated class="app-header">
       <q-toolbar class="app-toolbar">
         <q-btn
@@ -38,9 +38,7 @@
         <q-btn flat round icon="help_outline" aria-label="Bantuan" class="q-ml-sm" />
         <q-btn flat round icon="notifications" aria-label="Notifikasi" />
 
-        <q-avatar size="36px" class="q-ml-md">
-          <img src="https://cdn.quasar.dev/img/avatar.png" alt="Admin" />
-        </q-avatar>
+        <q-avatar size="36px" class="q-ml-md" color="grey-3" text-color="grey-7" icon="person" />
       </q-toolbar>
     </q-header>
 
@@ -66,7 +64,10 @@
             :exact="item.exact"
             :disable="item.disabled"
             exact-active-class="app-nav-active"
-            :class="{ 'app-nav-disabled': item.disabled }"
+            :class="{
+              'app-nav-disabled': item.disabled,
+              'app-nav-active': route.path.startsWith(`${item.to}/`)
+            }"
           >
             <q-item-section avatar>
               <q-icon :name="item.icon" />
@@ -82,13 +83,14 @@
           <q-card flat bordered class="app-side-card">
             <q-card-section>
               <div class="text-subtitle2 text-weight-medium">Ringkasan Cepat</div>
-              <div class="text-caption text-grey-6">Update terakhir 2 menit lalu</div>
+              <div class="text-caption text-grey-6">{{ lastUpdate ? `Update terakhir ${lastUpdate}` : 'Belum ada data' }}</div>
             </q-card-section>
             <q-separator />
             <q-card-section class="row items-center justify-between">
               <div>
                 <div class="text-caption text-grey-6">Kehadiran Minggu Ini</div>
-                <div class="text-h6 text-weight-bold">86%</div>
+                <div class="text-h6 text-weight-bold">{{ attendance === null ? '-' : `${attendance}%` }}</div>
+                <div v-if="attendance === null" class="text-caption text-grey-6">Belum ada sesi</div>
               </div>
               <q-icon name="insights" size="28px" color="primary" />
             </q-card-section>
@@ -98,9 +100,7 @@
         <div class="q-pa-md">
           <q-card flat bordered class="app-profile">
             <q-card-section class="row items-center">
-              <q-avatar size="44px">
-                <img src="https://cdn.quasar.dev/img/avatar.png" alt="Admin" />
-              </q-avatar>
+              <q-avatar size="44px" color="grey-3" text-color="grey-7" icon="person" />
               <div class="q-ml-md">
                 <div class="text-subtitle2 text-weight-medium">Admin Gereja</div>
                 <div class="text-caption text-grey-6">Sekretariat</div>
@@ -123,10 +123,30 @@
 
 <script setup>
 import ThemeSwitcher from 'components/ThemeSwitcher.vue'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { getRecentActivities, getWeeklyAttendance } from 'src/services/summaryService'
+import { formatDbDateTime } from 'src/utils/datetime'
 
 const leftDrawerOpen = ref(false)
 const search = ref('')
+
+const route = useRoute()
+const lastUpdate = ref('')
+const attendance = ref(null)
+
+const loadSummary = async () => {
+  try {
+    const [latest] = await getRecentActivities(1)
+    lastUpdate.value = formatDbDateTime(latest?.time)
+    attendance.value = await getWeeklyAttendance()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+// Segarkan saat pindah halaman atau menu samping dibuka.
+watch([() => route.path, leftDrawerOpen], loadSummary, { immediate: true })
 
 const navItems = [
   {

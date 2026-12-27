@@ -15,9 +15,7 @@
         <q-list bordered separator class="rounded-borders">
           <q-item v-for="member in members" :key="member.id">
             <q-item-section avatar>
-              <q-avatar size="40px">
-                <img :src="member.photo" :alt="member.name" />
-              </q-avatar>
+              <MemberAvatar size="40px" :photo="member.photo" />
             </q-item-section>
             <q-item-section>
               <q-item-label class="text-weight-medium">{{ member.name }}</q-item-label>
@@ -40,6 +38,7 @@
 </template>
 
 <script setup>
+import MemberAvatar from 'components/MemberAvatar.vue'
 import { computed } from 'vue'
 
 const props = defineProps({
