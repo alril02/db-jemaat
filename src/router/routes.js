@@ -12,6 +12,7 @@ const routes = [
       { path: 'keuangan', component: () => import('pages/KeuanganPage.vue') },
       { path: 'wilayah', component: () => import('pages/WilayahPage.vue') },
       { path: 'keluarga', component: () => import('pages/KeluargaPage.vue') },
+      { path: 'keluarga/:id', component: () => import('pages/DetailKeluargaPage.vue') },
       { path: 'settings', component: () => import('pages/SettingsPage.vue') },
       { path: 'events', component: () => import('pages/EventIbadahPage.vue') },
       { path: 'events/:id/presensi', component: () => import('pages/PresensiSesiPage.vue') },

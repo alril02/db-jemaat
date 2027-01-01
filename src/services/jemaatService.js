@@ -141,12 +141,18 @@ const buildSelectClause = () => `
     j.catatan,
     j.kontak_darurat,
     j.foto,
-    COALESCE(AVG(CASE WHEN p.status_presensi = 'hadir' THEN 100 ELSE 0 END), 0) AS attendance_rate,
+    -- Jumlah hadir dibagi semua sesi yang sedang berjalan atau sudah selesai.
+    COALESCE(ROUND(
+      100.0 * COUNT(CASE WHEN p.status_presensi = 'hadir' THEN e.id END) /
+      NULLIF((SELECT COUNT(1) FROM event_ibadah WHERE deleted_at IS NULL AND status IN ('active', 'finished')), 0)
+    ), 0) AS attendance_rate,
     COALESCE(MAX(p.waktu_presensi), '') AS attendance_note
   FROM jemaat j
   JOIN keluarga k ON k.id = j.keluarga_id
   JOIN wilayah w ON w.id = j.wilayah_id
   LEFT JOIN presensi_ibadah p ON p.jemaat_id = j.id AND p.deleted_at IS NULL
+  LEFT JOIN event_ibadah e
+    ON e.id = p.event_ibadah_id AND e.deleted_at IS NULL AND e.status IN ('active', 'finished')
 `
 
 export const getAllJemaat = async () => {
@@ -180,6 +186,18 @@ export const getJemaatByWilayah = async (wilayahId) => {
      GROUP BY j.id
      ORDER BY j.nama_lengkap ASC;`,
     [wilayahId],
+  )
+  return rows.map(mapJemaatRow)
+}
+
+export const getJemaatByKeluarga = async (keluargaId) => {
+  await ensureDatabaseReady()
+  const rows = await queryMany(
+    `${buildSelectClause()}
+     WHERE j.keluarga_id = ? AND j.deleted_at IS NULL
+     GROUP BY j.id
+     ORDER BY j.tanggal_lahir = '', j.tanggal_lahir ASC, j.nama_lengkap ASC;`,
+    [keluargaId],
   )
   return rows.map(mapJemaatRow)
 }

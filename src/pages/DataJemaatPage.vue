@@ -279,7 +279,7 @@
                 dense
                 color="primary"
                 class="q-pa-none text-weight-medium"
-                @click="openFamilyDetail(props.value)"
+                @click="openFamilyDetail(props.row.keluargaId)"
               >
                 <span>{{ props.value }}</span>
               </q-btn>
@@ -388,11 +388,6 @@
     </q-card>
 
     <!-- Dialogs -->
-    <DetailKeluargaDialog
-      v-model="familyDialog"
-      :family-name="selectedFamily"
-      :members="familyMembers"
-    />
     <ImportCsvDialog v-model="importCsvDialog" @imported="handleSaved" />
   </q-page>
 </template>
@@ -401,7 +396,6 @@
 import MemberAvatar from 'components/MemberAvatar.vue'
 import { toLocalDate } from 'src/utils/datetime'
 import { computed, onMounted, ref } from 'vue'
-import DetailKeluargaDialog from 'components/DetailKeluargaDialog.vue'
 import ImportCsvDialog from 'components/ImportCsvDialog.vue'
 import { useJemaatStore } from 'stores/jemaat'
 import { useWilayahStore } from 'stores/wilayah'
@@ -433,10 +427,7 @@ const sortBy = ref('name_asc')
 
 // Dialog controls
 const router = useRouter()
-const familyDialog = ref(false)
 const importCsvDialog = ref(false)
-
-const selectedFamily = ref('')
 
 // Desktop Table Pagination
 const pagination = ref({ page: 1, rowsPerPage: 10 })
@@ -449,13 +440,14 @@ const isViewer = computed(() => sessionStore.currentUser?.roleCode === 'viewer')
 
 const metrics = computed(() => {
   const families = new Set(jemaatStore.listJemaat.map((member) => member.family).filter(Boolean))
-  const averageAttendance = jemaatStore.listJemaat.length
+  const activeMembers = jemaatStore.listJemaat.filter((member) => member.status === 'Aktif')
+  const averageAttendance = activeMembers.length
     ? Math.round(
-        jemaatStore.listJemaat.reduce((acc, member) => acc + Number(member.attendanceRate || 0), 0) /
-          jemaatStore.listJemaat.length,
+        activeMembers.reduce((acc, member) => acc + Number(member.attendanceRate || 0), 0) /
+          activeMembers.length,
       )
     : 0
-  const lowAttendance = jemaatStore.listJemaat.filter((member) => Number(member.attendanceRate || 0) < 60).length
+  const lowAttendance = activeMembers.filter((member) => Number(member.attendanceRate || 0) < 60).length
 
   return [
     {
@@ -610,14 +602,8 @@ const openDetail = (member) => {
   router.push(`/data-jemaat/${member.id}`)
 }
 
-const familyMembers = computed(() => {
-  if (!selectedFamily.value) return []
-  return jemaatStore.listJemaat.filter((row) => row.family === selectedFamily.value)
-})
-
-const openFamilyDetail = (familyName) => {
-  selectedFamily.value = familyName
-  familyDialog.value = true
+const openFamilyDetail = (keluargaId) => {
+  router.push(`/keluarga/${keluargaId}`)
 }
 
 const loadRows = async () => {

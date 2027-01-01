@@ -78,6 +78,13 @@
           dense
           :rows-per-page-options="[10, 20]"
         >
+          <template #body-cell-namaKeluarga="props">
+            <q-td :props="props">
+              <router-link :to="`/keluarga/${props.row.id}`" class="text-primary text-weight-medium">
+                {{ props.value }}
+              </router-link>
+            </q-td>
+          </template>
           <template #body-cell-actions="props">
             <q-td :props="props" class="q-gutter-xs">
               <q-btn
@@ -109,7 +116,9 @@
           <q-card flat bordered style="border-radius: 10px; border-left: 4px solid var(--q-primary);">
             <q-card-section class="q-pa-md">
               <div class="row items-center justify-between no-wrap">
-                <div class="text-subtitle2 text-weight-bold text-grey-9">{{ k.namaKeluarga }}</div>
+                <router-link :to="`/keluarga/${k.id}`" class="text-subtitle2 text-weight-bold text-primary">
+                  {{ k.namaKeluarga }}
+                </router-link>
                 <q-chip color="teal" text-color="white" size="xs" class="text-weight-bold">
                   {{ k.totalAnggota }} Anggota
                 </q-chip>

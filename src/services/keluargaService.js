@@ -71,6 +71,53 @@ export const getKeluargaByWilayah = async (wilayahId) => {
   return (result?.values ?? []).map(mapKeluargaRow)
 }
 
+// Kehadiran dihitung dari sesi yang sedang berjalan atau sudah selesai.
+export const getKeluargaAttendance = async (keluargaId) => {
+  await ensureDatabaseReady()
+  const db = await getDatabase()
+
+  // present hanya menghitung anggota berstatus Aktif.
+  const sessions = await db.query(
+    `
+      SELECT e.id, e.nama_event, e.tanggal, COUNT(j.id) AS present
+      FROM event_ibadah e
+      LEFT JOIN presensi_ibadah p
+        ON p.event_ibadah_id = e.id AND p.deleted_at IS NULL AND p.status_presensi = 'hadir'
+      LEFT JOIN jemaat j
+        ON j.id = p.jemaat_id AND j.keluarga_id = ? AND j.deleted_at IS NULL AND j.status_jemaat = 'Aktif'
+      WHERE e.deleted_at IS NULL AND e.status IN ('active', 'finished')
+      GROUP BY e.id
+      ORDER BY e.tanggal DESC, e.id DESC;
+    `,
+    [keluargaId],
+  )
+
+  const members = await db.query(
+    `
+      SELECT p.jemaat_id, COUNT(1) AS present
+      FROM presensi_ibadah p
+      JOIN event_ibadah e ON e.id = p.event_ibadah_id
+      JOIN jemaat j ON j.id = p.jemaat_id
+      WHERE j.keluarga_id = ? AND p.deleted_at IS NULL AND p.status_presensi = 'hadir'
+        AND e.deleted_at IS NULL AND e.status IN ('active', 'finished')
+      GROUP BY p.jemaat_id;
+    `,
+    [keluargaId],
+  )
+
+  return {
+    sessions: (sessions?.values ?? []).map((row) => ({
+      id: row.id,
+      name: row.nama_event,
+      date: row.tanggal,
+      present: row.present,
+    })),
+    presentByMember: Object.fromEntries(
+      (members?.values ?? []).map((row) => [row.jemaat_id, row.present]),
+    ),
+  }
+}
+
 export const createKeluarga = async (payload) => {
   await ensureDatabaseReady()
   const db = await getDatabase()
